@@ -27,3 +27,17 @@ export function partnerProgressLabel(state: string | null | undefined, status: s
     default: return "PARTNER PŘIJAL – ČEKÁ NA ŘIDIČE";
   }
 }
+
+export const PARTNER_STEPS = ["PŘIJAL", "U ZÁKAZNÍKA", "JEDE", "HOTOVO"] as const;
+
+/** How many of PARTNER_STEPS the partner's driver has reached; 0 before the driver accepts. */
+export function partnerProgressStep(state: string | null | undefined, status: string | null | undefined): number {
+  if (state !== "accepted") return 0;
+  switch (status) {
+    case "accepted": return 1;
+    case "arrived": return 2;
+    case "in_progress": return 3;
+    case "completed": return 4;
+    default: return 0;
+  }
+}

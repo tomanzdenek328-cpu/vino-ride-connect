@@ -35,7 +35,7 @@ import limoSide from "@/assets/limo-side-black.png";
 import { SOSAlerts } from "@/components/SOSAlerts";
 import { estimateRide } from "@/lib/customer.functions";
 import { sendToPartner, recallFromPartner, cancelAtPartner, respondPartnerOffer, syncPartnerOrders } from "@/lib/partner.functions";
-import { partnerProgressLabel } from "@/lib/partner-progress";
+import { partnerProgressLabel, partnerProgressStep, PARTNER_STEPS } from "@/lib/partner-progress";
 import { computeFare, isWeekend, FARE_MODE_LABELS, type FareMode, type TariffFull } from "@/lib/pricing";
 
 export const Route = createFileRoute("/_authenticated/dispatcher")({
@@ -475,6 +475,11 @@ function DispatcherPage() {
       try {
         const result = await syncPartnerFn();
         if (disposed || !("changes" in result) || !result.changes?.length) return;
+        for (const change of result.changes) {
+          const text = `🤝 PARTNER: ${partnerProgressLabel(change.partner_state, change.partner_remote_status)}`;
+          if (change.partner_state === "rejected" || change.partner_state === "cancelled") toast.error(text);
+          else toast.success(text);
+        }
         orderRevision.current++;
         setOrders(previous => previous.flatMap(order => {
           const change = result.changes.find(item => item.id === order.id);
@@ -802,6 +807,19 @@ function DispatcherPage() {
                 {o.partner_direction === "out" && (
                   <div className="mt-2 text-[11px] font-bold text-primary" role="status">
                     🤝 U PARTNERA: {partnerProgressLabel(o.partner_state, o.partner_remote_status)}
+                    {o.partner_state === "accepted" && (
+                      <ol className="mt-1 grid grid-cols-4 gap-1" aria-label="Průběh jízdy u partnera">
+                        {PARTNER_STEPS.map((step, i) => {
+                          const reached = partnerProgressStep(o.partner_state, o.partner_remote_status);
+                          return (
+                            <li key={step} aria-current={reached === i + 1 ? "step" : undefined}
+                              className={`border px-1 py-1 text-center text-[9px] leading-tight ${i < reached ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/50 text-muted-foreground"}`}>
+                              {i < reached ? "✓ " : ""}{step}
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
                   </div>
                 )}
                 {o.partner_direction !== "in" && (o.partner_direction !== "out" || o.partner_state === "rejected") && (
@@ -950,6 +968,9 @@ function DispatcherPage() {
                      </div>
                     {o.estimated_price != null && (
                       <div className="text-sm font-bold text-purple-300 mt-0.5">💰 {Math.round(Number(o.estimated_price))} Kč</div>
+                    )}
+                    {o.partner_direction === "out" && (
+                      <div className="text-[11px] font-bold text-cyan-300 mt-0.5">🤝 PARTNER: {partnerProgressLabel(o.partner_state, o.status === "completed" ? "completed" : o.partner_remote_status)}</div>
                     )}
                     {(() => {
                       const drvId = o.assigned_driver_id ?? (o.assigned_driver_ids ?? [])[0] ?? null;

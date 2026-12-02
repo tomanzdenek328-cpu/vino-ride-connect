@@ -41,3 +41,5 @@
 
 
 20. [x] Pomocný dispečer vybírá řidiče, přiděluje volné zakázky a uvolňuje zamčené (chráněné databázové funkce); dispečer při vynulování tržeb označí jízdy k ponechání. Testy prošly; přihlášený pomocný dispečer a skutečné mazání neověřeny, čeká publikace.
+
+21. [x] Partnerská jízda u dispečera — pruh průběhu (přijal, u zákazníka, jede, hotovo), oznámení při každé změně a stav v archivu; 2x Stárek příjezd už posílá. Testy prošly; skutečná jízda s partnerem neověřena, čeká publikace.

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { partnerProgressStatus, PartnerStatusResponse } from "./partner-progress";
+import { partnerProgressStatus, partnerProgressStep, PartnerStatusResponse } from "./partner-progress";
 
 test("driver acceptance is distinct from partner dispatcher acceptance", () => {
   assert.equal(partnerProgressStatus({ status: "pending" }), "pending");
@@ -22,4 +22,10 @@ test("older partner response without arrival remains compatible; invalid status 
   const item = { id: "11111111-1111-4111-8111-111111111111", state: "accepted", status: "accepted" };
   assert.equal(PartnerStatusResponse.safeParse({ items: [item] }).success, true);
   assert.equal(PartnerStatusResponse.safeParse({ items: [{ ...item, status: "invented" }] }).success, false);
+});
+test("progress steps follow the partner driver: accepted, at customer, driving, done", () => {
+  assert.deepEqual(["accepted", "arrived", "in_progress", "completed"].map(s => partnerProgressStep("accepted", s)), [1, 2, 3, 4]);
+  assert.equal(partnerProgressStep("accepted", "assigned"), 0);
+  assert.equal(partnerProgressStep("pending", "accepted"), 0);
+  assert.equal(partnerProgressStep("rejected", "completed"), 0);
 });
