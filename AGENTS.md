@@ -19,3 +19,4 @@
 - Native GPS uses the legacy bridge and explicit CapacitorHttp with the signed-in user's bearer token; web fetch remains untouched because Android throttles background WebView requests while server-function serialization still needs normal fetch.
 - Native local and FCM alerts share a high-importance system-sound channel; notification initialization retries failures and re-registers per account without adding duplicate listeners.
 - Chat and SOS background pushes require a caller-authored readable event, use membership-scoped recipients respecting helper restrictions, and carry no private message body or driver identity on the lock screen.
+- Helper assignment, release and the driver picker go through helper-only security-definer database functions returning only names and call signs; restrictive read policies stay untouched, so helpers gain actions without gaining other drivers' locations, rides or earnings.

@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { canAddOrders, canManageDriverRoles, canSeeOtherDrivers } from "./dispatch-access";
+import { canAddOrders, canAssignOrders, canManageDriverRoles, canSeeOtherDrivers } from "./dispatch-access";
 
 describe("dispatch permissions", () => {
   test("self-registration always assigns driver, ignoring requested privileged role", () => {
@@ -26,6 +26,16 @@ describe("dispatch permissions", () => {
   test("helper dispatcher can add orders, ordinary driver cannot", () => {
     assert.equal(canAddOrders("driver", "helper"), true);
     assert.equal(canAddOrders("driver", null), false);
+  });
+  test("helper dispatcher can assign and release orders, ordinary driver cannot", () => {
+    assert.equal(canAssignOrders("driver", "helper"), true);
+    assert.equal(canAssignOrders("driver", null), false);
+    const sql = readFileSync("drizzle/migrations/0007_helper_assign_and_release.sql", "utf8");
+    for (const fn of ["helper_list_drivers", "helper_assign_order", "helper_release_order"]) {
+      const body = sql.split(`FUNCTION public.${fn}(`)[1]?.split("END $$")[0];
+      assert.ok(body);
+      assert.match(body, /IF NOT public\.is_helper_dispatcher\(auth\.uid\(\)\) THEN RAISE EXCEPTION/);
+    }
   });
   test("helper dispatcher cannot see other drivers", () => {
     assert.equal(canSeeOtherDrivers("driver", "helper"), false);

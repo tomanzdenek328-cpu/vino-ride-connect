@@ -214,6 +214,34 @@ function DriverPage() {
   const updatingOrderRef = useRef<string | null>(null);
   const orderRevision = useRef(0);
   const [showNewOrder, setShowNewOrder] = useState(false);
+  const isHelper = dispatchAccess === "helper";
+  const [helperDrivers, setHelperDrivers] = useState<{ id: string; call_sign: string; full_name: string }[]>([]);
+  const [helperPick, setHelperPick] = useState<Record<string, string>>({});
+  const [helperBusy, setHelperBusy] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isHelper) { setHelperDrivers([]); return; }
+    let stale = false;
+    supabase.rpc("helper_list_drivers").then(({ data }) => { if (!stale) setHelperDrivers(data ?? []); });
+    return () => { stale = true; };
+  }, [isHelper]);
+  const helperAssign = async (orderId: string) => {
+    const driverId = helperPick[orderId];
+    if (!driverId) { toast.error("Vyberte řidiče"); return; }
+    setHelperBusy(orderId); orderRevision.current++;
+    const { data, error } = await supabase.rpc("helper_assign_order", { _order_id: orderId, _driver_id: driverId });
+    orderRevision.current++; setHelperBusy(null);
+    if (error || !data) { toast.error("Přidělení se nepovedlo. Zakázka už není volná."); return; }
+    if (driverId !== user?.id) setOrders(rows => rows.filter(row => row.id !== orderId));
+    toast.success("▸ PŘIDĚLENO");
+  };
+  const helperRelease = async (orderId: string) => {
+    setHelperBusy(orderId); orderRevision.current++;
+    const { data, error } = await supabase.rpc("helper_release_order", { _order_id: orderId });
+    orderRevision.current++; setHelperBusy(null);
+    if (error || !data) { toast.error("Uvolnění se nepovedlo."); return; }
+    setOrders(rows => rows.map(row => row.id === orderId ? { ...row, released: true } : row));
+    toast.success("▸ UVOLNĚNO PRO ŘIDIČE");
+  };
   const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [callSign, setCallSign] = useState("—");
@@ -892,6 +920,24 @@ function DriverPage() {
               ) : (
                 <div className="mt-2 w-full border-2 border-neutral-300/60 bg-neutral-200/10 text-neutral-100 font-bold py-2 text-xs text-center">
                   🔒 ČEKÁ NA UVOLNĚNÍ DISPEČEREM
+                </div>
+              )}
+              {isHelper && (
+                <div className="mt-2 space-y-2 border-t border-primary/30 pt-2">
+                  {!o.released && (
+                    <Button type="button" variant="outline" className="w-full font-bold" disabled={helperBusy !== null}
+                      onClick={() => helperRelease(o.id)}>🔓 UVOLNIT PRO ŘIDIČE</Button>
+                  )}
+                  <div className="flex gap-2">
+                    <select aria-label="Vybrat řidiče" value={helperPick[o.id] ?? ""}
+                      onChange={(e) => setHelperPick(p => ({ ...p, [o.id]: e.target.value }))}
+                      className="flex-1 min-w-0 bg-background border border-primary text-foreground text-sm px-2 py-2">
+                      <option value="">— vybrat řidiče —</option>
+                      {helperDrivers.map(d => <option key={d.id} value={d.id}>{d.call_sign} · {d.full_name}</option>)}
+                    </select>
+                    <Button type="button" className="font-bold shrink-0" disabled={helperBusy !== null || !helperPick[o.id]}
+                      onClick={() => helperAssign(o.id)}>PŘIDĚLIT</Button>
+                  </div>
                 </div>
               )}
 

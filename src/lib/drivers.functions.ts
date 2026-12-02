@@ -95,13 +95,16 @@ export const deleteDriver = createServerFn({ method: "POST" })
 
 export const resetDriverRides = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => DriverIdSchema.parse(input))
+  .inputValidator((input) => DriverIdSchema.extend({ keep_ride_ids: z.array(z.string().uuid()).max(200).optional() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertDispatcher(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Remove all rides for this driver (resets cash/card totals).
-    const { error: ridesErr } = await supabaseAdmin.from("rides").delete().eq("driver_id", data.driver_id);
+    // Remove the driver's rides (resets cash/card totals), except the ones the dispatcher marked to keep.
+    const keep = data.keep_ride_ids ?? [];
+    let removal = supabaseAdmin.from("rides").delete().eq("driver_id", data.driver_id);
+    if (keep.length) removal = removal.not("id", "in", `(${keep.join(",")})`);
+    const { error: ridesErr } = await removal;
     if (ridesErr) throw new Error(ridesErr.message);
 
     // Archive completed orders by detaching them from driver so future stats start clean.

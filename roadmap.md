@@ -39,3 +39,5 @@
 5. [ ] Zpřístupnění nových funkcí v APK — vyžaduje publikaci webu a nový APK s oprávněním mikrofonu; publikace nebyla v této žádosti požadována.
 
 
+
+20. [x] Pomocný dispečer vybírá řidiče, přiděluje volné zakázky a uvolňuje zamčené (chráněné databázové funkce); dispečer při vynulování tržeb označí jízdy k ponechání. Testy prošly; přihlášený pomocný dispečer a skutečné mazání neověřeny, čeká publikace.

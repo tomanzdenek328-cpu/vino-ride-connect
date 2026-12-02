@@ -1,3 +1,4 @@
+import { ridesToClear } from "@/lib/ride-reset";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -1177,6 +1178,8 @@ function DriverDetailModal({ driver, onClose, onChanged, canManageRoles }: { dri
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [payoutAmount, setPayoutAmount] = useState("");
   const [payoutReason, setPayoutReason] = useState("");
+  const [keepIds, setKeepIds] = useState<string[]>([]);
+  const toggleKeep = (id: string) => setKeepIds(ids => ids.includes(id) ? ids.filter(x => x !== id) : ids.length >= 200 ? ids : [...ids, id]);
 
 
   useEffect(() => {
@@ -1222,10 +1225,15 @@ function DriverDetailModal({ driver, onClose, onChanged, canManageRoles }: { dri
   };
 
   const doReset = async () => {
-    if (!confirm(`Opravdu vynulovat tržby a smazat všechny jízdy řidiče ${driver.call_sign}?`)) return;
+    const kept = keepIds.filter(id => rides.some(r => r.id === id));
+    const clearing = ridesToClear(rides.map(r => r.id), kept).length;
+    if (!confirm(kept.length
+      ? `Smazat ${clearing} jízd řidiče ${driver.call_sign} a ponechat ${kept.length} označených? Výdeje hotovosti se smažou také.`
+      : `Opravdu vynulovat tržby a smazat všechny jízdy řidiče ${driver.call_sign}?`)) return;
     setBusy(true);
     try {
-      await resetDriverRidesFn({ data: { driver_id: driver.id } });
+      await resetDriverRidesFn({ data: kept.length ? { driver_id: driver.id, keep_ride_ids: kept } : { driver_id: driver.id } });
+      setKeepIds([]);
       await supabase.from("cash_payouts").delete().eq("driver_id", driver.id);
       toast.success("▸ TRŽBY VYNULOVÁNY");
       setRefreshKey(k => k + 1);
@@ -1452,9 +1460,19 @@ function DriverDetailModal({ driver, onClose, onChanged, canManageRoles }: { dri
       <div className="flex-1 overflow-y-auto">
         {loading && <div className="p-6 text-center text-muted-foreground text-xs">Načítám...</div>}
         {!loading && rides.length === 0 && <div className="p-6 text-center text-muted-foreground text-xs">Žádné jízdy.</div>}
+        {!loading && rides.length > 0 && (
+          <div className="px-3 py-2 text-[11px] text-muted-foreground border-b border-primary/20">
+            Klepnutím na jízdu ji označíte – označené jízdy při vynulování tržeb zůstanou.
+            {keepIds.length > 0 && <span className="text-primary font-bold"> PONECHAT: {keepIds.length}</span>}
+          </div>
+        )}
         {rides.map((r) => (
-          <div key={r.id} className="border-b border-primary/20 p-3 text-sm flex justify-between items-start gap-2">
+          <div key={r.id} role="button" tabIndex={0} aria-pressed={keepIds.includes(r.id)}
+            onClick={() => toggleKeep(r.id)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleKeep(r.id); } }}
+            className={`border-b border-primary/20 p-3 text-sm flex justify-between items-start gap-2 cursor-pointer ${keepIds.includes(r.id) ? "bg-primary/15 border-l-4 border-l-primary" : ""}`}>
             <div className="min-w-0 flex-1">
+              {keepIds.includes(r.id) && <div className="text-[10px] font-bold text-primary">✓ PONECHAT V SEZNAMU</div>}
               <div className="text-primary truncate">▸ {r.pickup_address ?? "—"}</div>
               {r.destination && <div className="text-xs text-muted-foreground truncate">→ {r.destination}</div>}
               <div className="text-[10px] text-muted-foreground">
@@ -1467,7 +1485,8 @@ function DriverDetailModal({ driver, onClose, onChanged, canManageRoles }: { dri
                 {PM_LABEL(r.payment_method)}
               </div>
               <button
-                onClick={async () => {
+                onClick={async (e) => {
+                  e.stopPropagation();
                   if (!confirm(`Smazat tuto jízdu (${Number(r.amount).toFixed(0)} Kč)?`)) return;
                   try {
                     await deleteRideFn({ data: { ride_id: r.id } });

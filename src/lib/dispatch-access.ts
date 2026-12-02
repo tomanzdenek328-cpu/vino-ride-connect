@@ -11,3 +11,7 @@ export function canAddOrders(role: string | null, access: DispatchAccess) {
 export function canSeeOtherDrivers(role: string | null, access: DispatchAccess) {
   return (role === "driver" || role === "dispatcher") && access !== "helper";
 }
+
+export function canAssignOrders(role: string | null, access: DispatchAccess) {
+  return role === "dispatcher" || (role === "driver" && access === "helper");
+}

@@ -18,17 +18,18 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -41,6 +42,7 @@ export type Database = {
           id: string
           reason: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -68,6 +70,7 @@ export type Database = {
           sender_id: string
           thread_key: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -91,6 +94,7 @@ export type Database = {
           access: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           access: string
           user_id: string
@@ -121,6 +125,7 @@ export type Database = {
           updated_at: string
           vehicle_id: string | null
         }
+        ComputedFields: never
         Insert: {
           busy?: boolean
           driver_id: string
@@ -162,6 +167,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -223,6 +229,7 @@ export type Database = {
           updated_at: string
           vehicle_type: string | null
         }
+        ComputedFields: never
         Insert: {
           approval?: string
           arrival_eta_approx?: boolean
@@ -317,6 +324,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           call_sign?: string
           created_at?: string
@@ -344,6 +352,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -379,6 +388,7 @@ export type Database = {
           pickup_address: string | null
           plate: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           completed_at?: string
@@ -415,6 +425,7 @@ export type Database = {
           resolved_at: string | null
           vehicle_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           driver_id: string
@@ -463,6 +474,7 @@ export type Database = {
           weekend_base_fare: number
           weekend_per_km: number
         }
+        ComputedFields: never
         Insert: {
           base_fare?: number
           capacity?: number
@@ -526,6 +538,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -551,6 +564,7 @@ export type Database = {
           plate: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           car_type?: string
@@ -578,9 +592,12 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      get_my_dispatch_access: { Args: never; Returns: string }
+      get_my_dispatch_access: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_my_role: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["app_role"]
       }
       has_role: {
@@ -590,6 +607,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      helper_assign_order: {
+        Args: { _driver_id: string; _order_id: string }
+        Returns: boolean
+      }
+      helper_list_drivers: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          call_sign: string
+          full_name: string
+          id: string
+        }[]
+      }
+      helper_release_order: { Args: { _order_id: string }; Returns: boolean }
       is_helper_dispatcher: { Args: { _user_id: string }; Returns: boolean }
       set_driver_dispatch_access: {
         Args: { _driver_id: string; _helper: boolean }
